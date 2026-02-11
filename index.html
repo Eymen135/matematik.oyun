@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matematik Ligi v20.0</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a; --card: #1e293b; --accent: #fbbf24; 
+            --blue: #38bdf8; --red: #f43f5e; --green: #10b981;
+        }
+        body {
+            font-family: 'Outfit', sans-serif; background: var(--bg); color: white;
+            margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden;
+        }
+        .container {
+            background: var(--card); width: 90vw; max-width: 800px; padding: 30px;
+            border-radius: 24px; box-shadow: 0 30px 60px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1);
+        }
+        h1 { font-family: 'Montserrat'; color: var(--blue); text-transform: uppercase; margin-bottom: 20px; }
+        
+        /* ZORLUK ROZETLERİ */
+        .diff-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 900; margin-bottom: 10px; display: inline-block; }
+        .diff-kolay { background: var(--green); color: #000; }
+        .diff-orta { background: var(--accent); color: #000; }
+        .diff-zor { background: var(--red); color: #fff; }
+
+        /* LİDERLİK TABLOSU */
+        .leader-row {
+            display: flex; align-items: center; background: rgba(0,0,0,0.3);
+            margin-bottom: 8px; padding: 12px 20px; border-radius: 12px; transition: 0.3s;
+        }
+        .leader-row:hover { transform: scale(1.02); background: rgba(56, 189, 248, 0.1); }
+        .rank { font-weight: 900; width: 30px; color: var(--accent); }
+        .name { flex-grow: 1; font-weight: 600; }
+        .score { font-family: 'Montserrat'; color: var(--blue); margin-right: 15px; }
+        .del-btn { background: none; border: 1px solid var(--red); color: var(--red); padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 10px; }
+        .del-btn:hover { background: var(--red); color: white; }
+
+        /* OYUN ARAÇLARI */
+        input {
+            background: #000; border: 2px solid #334155; border-radius: 12px;
+            padding: 15px; color: var(--accent); font-size: 32px; font-family: 'Montserrat';
+            width: 150px; text-align: center; outline: none; margin: 20px 0;
+        }
+        .btn {
+            font-family: 'Montserrat'; padding: 14px 28px; border-radius: 12px;
+            border: none; cursor: pointer; font-weight: 900; text-transform: uppercase; transition: 0.3s;
+        }
+        .btn-blue { background: var(--blue); color: #000; }
+        .btn-outline { background: transparent; border: 1px solid #475569; color: #94a3b8; }
+        
+        #q-area { font-size: 24px; font-weight: 600; min-height: 80px; margin: 20px 0; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="main-ui">
+    <div id="scr-start">
+        <h1>MATEMATİK LİGİ</h1>
+        <input type="text" id="p-name" placeholder="PİLOT ADI" style="width: 250px; font-size: 20px;">
+        <br>
+        <button class="btn btn-blue" onclick="toMenu()">ARENAYA GİR</button>
+        <button class="btn btn-outline" style="margin-top:10px" onclick="showLead()">SIRALAMAYI GÖR</button>
+    </div>
+
+    <div id="scr-menu" style="display:none;">
+        <h1>ZORLUK SEÇİN</h1>
+        <button class="btn btn-blue" style="background:var(--green); color:#000" onclick="startGame('kolay')">KOLAY (+10)</button>
+        <button class="btn btn-blue" style="background:var(--accent); color:#000" onclick="startGame('orta')">ORTA (+25)</button>
+        <button class="btn btn-blue" style="background:var(--red); color:#fff" onclick="startGame('zor')">ZOR (+50)</button>
+    </div>
+
+    <div id="scr-game" style="display:none;">
+        <div id="diff-tag" class="diff-badge"></div>
+        <div style="display:flex; justify-content: space-around; font-weight:900; font-size:20px; background:rgba(0,0,0,0.2); padding:10px; border-radius:10px;">
+            <div id="timer">⏱ 35</div>
+            <div id="score">⭐ 0</div>
+        </div>
+        <div id="q-area">Yükleniyor...</div>
+        <input type="number" id="ans-in">
+        <br>
+        <button class="btn btn-outline" style="font-size:10px" onclick="pesEt()">PES ET (ÇÖZÜMÜ GÖR)</button>
+        <div id="msg" style="margin-top:15px; font-weight:900; height:30px"></div>
+    </div>
+
+    <div id="scr-lead" style="display:none;">
+        <h1>🏆 EN İYİ PİLOTLAR</h1>
+        <div id="lead-list" style="max-height: 300px; overflow-y: auto;"></div>
+        <button class="btn btn-blue" style="width:100%; margin-top:20px" onclick="location.reload()">ANA MENÜ</button>
+    </div>
+</div>
+
+<script>
+    let pName = "", points = 0, timeLeft = 35, currentAns, diff = "", clock;
+
+    function toMenu() {
+        pName = document.getElementById('p-name').value.trim().toUpperCase();
+        if(pName.length < 2) return alert("İsim gir!");
+        document.getElementById('scr-start').style.display = 'none';
+        document.getElementById('scr-menu').style.display = 'block';
+    }
+
+    function startGame(d) {
+        diff = d; points = 0;
+        document.getElementById('scr-menu').style.display = 'none';
+        document.getElementById('scr-game').style.display = 'block';
+        document.getElementById('diff-tag').innerText = d.toUpperCase();
+        document.getElementById('diff-tag').className = 'diff-badge diff-' + d;
+        startTick(); nextQ();
+    }
+
+    function startTick() {
+        timeLeft = 35;
+        clearInterval(clock);
+        clock = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = "⏱ " + timeLeft;
+            if(timeLeft <= 0) endGame();
+        }, 1000);
+    }
+
+    function engine() {
+        let a, b, q, ans;
+        if(diff === 'kolay') {
+            a = Math.floor(Math.random()*10)+1;
+            b = Math.floor(Math.random()*10)+1;
+            q = `${a} + ${b} = ?`; ans = a + b;
+        } else if(diff === 'orta') {
+            a = Math.floor(Math.random()*15)+5;
+            q = `15 kg elma 150 TL ise, ${a} kg elma kaç TL?`; ans = a * 10;
+        } else { // ZOR
+            a = Math.floor(Math.random()*10)+2;
+            q = `3 işçi bir işi 20 günde bitirirse, ${a*2} işçi kaç günde bitirir?`; ans = (3*20) / (a*2);
+            if(!Number.isInteger(ans)) return engine(); // Tam sayı değilse tekrar üret
+        }
+        return {q, ans};
+    }
+
+    function nextQ() {
+        let res = engine();
+        currentAns = res.ans;
+        document.getElementById('q-area').innerText = res.q;
+        document.getElementById('ans-in').value = "";
+        document.getElementById('ans-in').focus();
+        document.getElementById('msg').innerText = "";
+    }
+
+    document.getElementById('ans-in').onkeydown = (e) => {
+        if(e.key === 'Enter') {
+            let val = parseInt(document.getElementById('ans-in').value);
+            if(val === currentAns) {
+                let p = diff === 'kolay' ? 10 : (diff === 'orta' ? 25 : 50);
+                points += p;
+                document.getElementById('score').innerText = "⭐ " + points;
+                document.getElementById('msg').innerText = "DOĞRU! ✓";
+                document.getElementById('msg').style.color = "var(--green)";
+                setTimeout(nextQ, 600);
+            } else {
+                document.getElementById('msg').innerText = "TEKRAR DENE ✗";
+                document.getElementById('msg').style.color = "var(--red)";
+            }
+        }
+    };
+
+    function pesEt() {
+        document.getElementById('msg').innerText = "CEVAP: " + currentAns;
+        document.getElementById('msg').style.color = "var(--accent)";
+        setTimeout(nextQ, 2000);
+    }
+
+    function endGame() {
+        clearInterval(clock);
+        let data = JSON.parse(localStorage.getItem('math_league') || "[]");
+        data.push({n: pName, s: points});
+        data.sort((a,b) => b.s - a.s);
+        localStorage.setItem('math_league', JSON.stringify(data));
+        showLead();
+    }
+
+    function showLead() {
+        document.querySelectorAll('.container > div').forEach(d => d.style.display = 'none');
+        document.getElementById('scr-lead').style.display = 'block';
+        let data = JSON.parse(localStorage.getItem('math_league') || "[]");
+        document.getElementById('lead-list').innerHTML = data.map((item, index) => `
+            <div class="leader-row">
+                <span class="rank">#${index+1}</span>
+                <span class="name">${item.n}</span>
+                <span class="score">${item.s} P</span>
+                <button class="del-btn" onclick="deleteRank(${index})">SİL</button>
+            </div>
+        `).join('') || "Henüz rekor yok.";
+    }
+
+    function deleteRank(idx) {
+        let data = JSON.parse(localStorage.getItem('math_league') || "[]");
+        data.splice(idx, 1);
+        localStorage.setItem('math_league', JSON.stringify(data));
+        showLead();
+    }
+</script>
+</body>
+</html>
